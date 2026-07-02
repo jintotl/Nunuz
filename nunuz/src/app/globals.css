@@ -1,0 +1,68 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-cream text-ink font-body antialiased;
+}
+
+@layer components {
+  .container-nz {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .btn-gradient {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5
+      font-display text-base font-semibold text-ink
+      bg-gradient-to-r from-sun via-peach to-blush
+      shadow-puff transition-all duration-300
+      hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-deep;
+  }
+  .btn-sky {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5
+      font-display text-base font-semibold text-white
+      bg-gradient-to-r from-sky-deep to-lav-deep
+      shadow-puff transition-all duration-300
+      hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3
+      font-display font-semibold text-ink border-2 border-ink/15 bg-white/70
+      transition-all duration-300 hover:border-sky hover:bg-sky-soft/40
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-deep;
+  }
+  .card-nz {
+    @apply rounded-blob bg-white shadow-card transition-shadow duration-300 hover:shadow-lift;
+  }
+  .input-nz {
+    @apply w-full rounded-2xl border-2 border-ink/10 bg-white px-4 py-3 text-ink
+      placeholder:text-ink-faint focus:border-sky focus:outline-none;
+  }
+  .label-nz {
+    @apply mb-1.5 block font-display text-sm font-semibold text-ink;
+  }
+  .eyebrow {
+    @apply font-display text-sm font-bold uppercase tracking-widest text-sky-deep;
+  }
+}
+
+/* Cloud divider between sections */
+.cloud-divider {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float, .animate-float-slow, .animate-drift {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}

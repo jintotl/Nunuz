@@ -1,0 +1,15 @@
+# Free local PostgreSQL — run: docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nunuz
+      POSTGRES_PASSWORD: nunuz_dev_password
+      POSTGRES_DB: nunuz
+    ports:
+      - "5432:5432"
+    volumes:
+      - nunuz_pgdata:/var/lib/postgresql/data
+volumes:
+  nunuz_pgdata:

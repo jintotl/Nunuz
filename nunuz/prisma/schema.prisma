@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ──────────────────────────── Catalog ────────────────────────────
+
+model Category {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  tagline  String?
+  emoji    String    @default("🧸")
+  tint     String    @default("sky") // design tint: sky|mint|blush|sun|lav|peach
+  products Product[]
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
+  description String
+  // All money is stored in PAISE (integer) to avoid floating point errors.
+  pricePaise  Int
+  mrpPaise    Int // strike-through price; discount is derived
+  emoji       String      @default("🍼") // illustrated placeholder until real photos
+  tint        String      @default("mint")
+  ageGroup    String // e.g. "0-3m", "3-6m", "6-12m", "1-1.5y", "1.5-2y", "2-3y"
+  gender      String      @default("unisex") // girls | boys | unisex
+  sizes       String[]    @default([])
+  colors      String[]    @default([])
+  material    String?
+  inStock     Int         @default(0)
+  isBestSeller Boolean    @default(false)
+  isNew        Boolean    @default(false)
+  categoryId  String
+  category    Category    @relation(fields: [categoryId], references: [id])
+  orderItems  OrderItem[]
+  createdAt   DateTime    @default(now())
+
+  @@index([categoryId])
+  @@index([ageGroup])
+  @@index([gender])
+}
+
+// ──────────────────────────── Orders ─────────────────────────────
+
+enum OrderStatus {
+  PENDING // created, awaiting payment
+  CONFIRMED // paid (or COD confirmed)
+  FAILED
+  CANCELLED
+  USER_DROPPED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  SHIPPED
+  DELIVERED
+}
+
+enum PaymentMethod {
+  CASHFREE
+  COD
+}
+
+model Order {
+  id            String        @id @default(cuid())
+  orderNumber   String        @unique // human-readable + sent to Cashfree as order_id
+  status        OrderStatus   @default(PENDING)
+  paymentMethod PaymentMethod
+
+  // Guest checkout customer snapshot
+  customerName  String
+  customerEmail String
+  customerPhone String
+
+  // Shipping address snapshot
+  addressLine   String
+  city          String
+  state         String
+  pincode       String
+
+  giftMessage   String?
+  couponCode    String?
+
+  subtotalPaise Int
+  discountPaise Int @default(0)
+  shippingPaise Int @default(0)
+  totalPaise    Int
+
+  items    OrderItem[]
+  payments Payment[]
+  refunds  Refund[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([customerEmail])
+  @@index([status])
+}
+
+model OrderItem {
+  id         String  @id @default(cuid())
+  orderId    String
+  order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId  String
+  product    Product @relation(fields: [productId], references: [id])
+  // Snapshots so history survives catalog edits
+  name       String
+  emoji      String
+  size       String?
+  color      String?
+  unitPaise  Int
+  quantity   Int
+
+  @@index([orderId])
+}
+
+// ─────────────────────────── Payments ────────────────────────────
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+  USER_DROPPED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  orderId          String
+  order            Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  gateway          String        @default("CASHFREE")
+  cfOrderId        String? // Cashfree cf_order_id
+  paymentSessionId String?
+  cfPaymentId      String?       @unique // Cashfree payment/transaction id
+  amountPaise      Int
+  status           PaymentStatus @default(PENDING)
+  method           String? // upi | card | netbanking | wallet ...
+  bankReference    String?
+  failureReason    String?
+  raw              Json? // last gateway payload for auditing
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([orderId])
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+model Refund {
+  id          String       @id @default(cuid())
+  orderId     String
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  cfRefundId  String       @unique // our refund_id sent to Cashfree
+  amountPaise Int
+  reason      String?
+  status      RefundStatus @default(PENDING)
+  raw         Json?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([orderId])
+}
+
+// Every webhook is stored before processing → audit trail + idempotency
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  gateway     String   @default("CASHFREE")
+  eventType   String
+  signature   String
+  idempotency String   @unique // hash of signature+timestamp to reject replays
+  payload     Json
+  processed   Boolean  @default(false)
+  error       String?
+  createdAt   DateTime @default(now())
+}
+
+// ──────────────────────────── Content ────────────────────────────
+
+model BlogPost {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  excerpt   String
+  content   String // markdown-ish paragraphs separated by \n\n
+  emoji     String   @default("📖")
+  tint      String   @default("lav")
+  tag       String   @default("Parenting")
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Coupon {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  percentOff    Int // 1-100
+  minOrderPaise Int      @default(0)
+  active        Boolean  @default(true)
+  expiresAt     DateTime?
+}
